@@ -2,7 +2,7 @@
 
 ## What this is
 
-ZTools host plugin — a local-first Markdown note app running inside the ZTools Electron-like shell. React 19 + Vite 6 + TypeScript. ESM package (`"type": "module"`).
+ZTools host plugin — a local-first personal workbench app (todos, memos, schedules, Markdown notes, and Git sync) running inside the ZTools Electron-like shell. React 19 + Vite 6 + TypeScript. ESM package (`"type": "module"`).
 
 ## Commands
 

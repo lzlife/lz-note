@@ -1,16 +1,21 @@
 import { create } from 'zustand';
 import type { GitSyncPhase } from '@/lib/gitSync';
 import type { GitSyncReport } from '@/lib/gitSync';
+import { getNotesDir } from '@/lib/workspacePaths';
 
 export interface FileNode {
   name: string;
   path: string;
   isDirectory: boolean;
+  mtimeMs?: number;
   children: FileNode[];
 }
 
+export type AppView = 'home' | 'todo' | 'memo' | 'schedule' | 'notes';
+
 interface NoteState {
   workspace: string;
+  view: AppView;
   fileTree: FileNode[];
   activeFile: string | null;
   fileContent: string;
@@ -22,6 +27,7 @@ interface NoteState {
   isFileTreeLoading: boolean;
   fileTreeRefreshTimer: number | null;
   setWorkspace: (workspace: string) => void;
+  setView: (view: AppView) => void;
   setFileTree: (tree: FileNode[]) => void;
   setActiveFile: (path: string | null, content?: string) => void;
   setFileContent: (content: string) => void;
@@ -36,6 +42,7 @@ interface NoteState {
 
 export const useNoteStore = create<NoteState>((set, get) => ({
   workspace: '',
+  view: 'home',
   fileTree: [],
   activeFile: null,
   fileContent: '',
@@ -48,6 +55,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
   fileTreeRefreshTimer: null,
   
   setWorkspace: (workspace) => set({ workspace }),
+  setView: (view) => set({ view }),
   setFileTree: (tree) => set({ fileTree: tree }),
   setActiveFile: (path, content = '') => set({ activeFile: path, fileContent: content }),
   setFileContent: (content) => set({ fileContent: content }),
@@ -66,7 +74,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       }
       const nextTimer = window.setTimeout(() => {
         set({ isFileTreeLoading: true });
-        const tree = window.services.readDir(workspace);
+        const tree = window.services.readDir(getNotesDir(workspace));
         set({ fileTree: tree || [], isFileTreeLoading: false, fileTreeRefreshTimer: null });
       }, 80);
       set({ fileTreeRefreshTimer: nextTimer });

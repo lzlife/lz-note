@@ -4,6 +4,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +16,9 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Save, Eye, EyeOff, ClipboardCopy, ChevronDown, FolderOpen, Settings } from "lucide-react"
 import { readStorageValue, writeStorageValue } from "@/lib/storage"
+import { ensureWorkspaceLayout } from "@/lib/workspaceLayout"
+import { useTodoStore } from "@/store/useTodoStore"
+import { useScheduleStore } from "@/store/useScheduleStore"
 
 export function SettingsDialog() {
   const { isSettingsOpen, setSettingsOpen, workspace, setWorkspace, refreshFileTree } = useNoteStore()
@@ -120,6 +124,13 @@ export function SettingsDialog() {
           localStorage.setItem('localWorkspacePath', localPath)
         }
         setWorkspace(localPath)
+        const { migrated } = ensureWorkspaceLayout(localPath)
+        if (migrated) {
+          await writeStorageValue('layoutMigrationPending', '1')
+          toast.success('笔记已移至 notes 目录，下次同步时同步到远程')
+        }
+        useTodoStore.getState().reset()
+        useScheduleStore.getState().reset()
         refreshFileTree()
       }
 
@@ -144,7 +155,8 @@ export function SettingsDialog() {
             <h2 className="text-sm font-semibold">设置</h2>
           </div>
           <div className="flex flex-1 min-h-0">
-            <div className="w-40 shrink-0 border-r border-border overflow-y-auto p-3 flex flex-col gap-1">
+            <ScrollArea className="w-40 h-full shrink-0 border-r border-border p-3">
+              <div className="flex flex-col gap-1">
               <button
                 type="button"
                 className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${activeTab === 'local' ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50 text-muted-foreground'}`}
@@ -161,15 +173,16 @@ export function SettingsDialog() {
                 <Settings className="h-4 w-4 shrink-0" />
                 Git 仓库
               </button>
-            </div>
+              </div>
+            </ScrollArea>
 
             <div className="flex-1 flex flex-col min-w-0">
-              <div className="flex-1 overflow-y-auto p-6">
+              <ScrollArea className="min-h-0 flex-1 p-6">
                 {activeTab === 'local' ? (
                   <div className="space-y-4">
                     <div>
                       <h3 className="text-base font-semibold">本地仓库设置</h3>
-                      <p className="text-sm text-muted-foreground mt-0.5">自定义你的笔记本地仓库目录。</p>
+                      <p className="text-sm text-muted-foreground mt-0.5">自定义你的工作台本地仓库目录。</p>
                     </div>
                     <div className="flex gap-2 items-center">
                       <Input value={localPath} readOnly placeholder="默认仓库目录" className="flex-1" />
@@ -183,7 +196,7 @@ export function SettingsDialog() {
                   <div className="space-y-4">
                     <div>
                       <h3 className="text-base font-semibold">Git 仓库设置</h3>
-                      <p className="text-sm text-muted-foreground mt-0.5">配置你的 Git 仓库信息以便同步笔记内容。</p>
+                      <p className="text-sm text-muted-foreground mt-0.5">配置你的 Git 仓库信息以便同步工作台数据。</p>
                     </div>
                     <div className="grid gap-2">
                       <label className="text-sm font-medium">Git 仓库 URL</label>
@@ -254,7 +267,7 @@ export function SettingsDialog() {
                     </div>
                   </div>
                 )}
-              </div>
+              </ScrollArea>
 
               <div className="shrink-0 flex justify-end gap-2 p-4 border-t border-border">
                 <Button variant="outline" onClick={() => setSettingsOpen(false)}>取消</Button>

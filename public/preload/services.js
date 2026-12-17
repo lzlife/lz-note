@@ -5,7 +5,9 @@ const path = require('path')
 const git = require('isomorphic-git')
 const http = require('isomorphic-git/http/node')
 
-const APP_LOG_PATH = path.join(os.tmpdir(), 'lz-note.log')
+const APP_LOG_PATH = path.join(os.tmpdir(), 'lz-workbench.log')
+const DEFAULT_WORKSPACE_DIR_NAME = 'ZToolsWorkbench'
+const LEGACY_DEFAULT_WORKSPACE_DIR_NAME = 'ZToolsNotes'
 const DEFAULT_GIT_BRANCH = 'main'
 const DEFAULT_GITIGNORE_CONTENT = ['.DS_Store', 'Thumbs.db', '.idea/', '.vscode/', '*.tmp'].join('\n') + '\n'
 
@@ -82,6 +84,7 @@ function buildTree(dirPath) {
       name,
       path: fullPath,
       isDirectory: childStats.isDirectory(),
+      mtimeMs: childStats.mtimeMs,
       children: childStats.isDirectory() ? buildTree(fullPath) : []
     }
   })
@@ -181,7 +184,30 @@ async function getTrackedFileSet(dir) {
 window.services = {
   // --- File System APIs ---
   getWorkspace() {
-    const workspace = path.join(window.ztools.getPath('documents'), 'ZToolsNotes')
+    const documentsDir = window.ztools.getPath('documents')
+    const workspace = path.join(documentsDir, DEFAULT_WORKSPACE_DIR_NAME)
+    const legacyWorkspace = path.join(documentsDir, LEGACY_DEFAULT_WORKSPACE_DIR_NAME)
+    if (!fs.existsSync(workspace) && fs.existsSync(legacyWorkspace)) {
+      try {
+        // 默认工作区随项目更名为 ZToolsWorkbench，旧目录整体搬过来，保留数据与 .git
+        fse.moveSync(legacyWorkspace, workspace)
+        appendAppLog('workspace', `默认工作区已迁移：${legacyWorkspace} -> ${workspace}`)
+      } catch (moveError) {
+        appendAppLog('workspace', `默认工作区移动失败，尝试复制：${moveError.message}`)
+        try {
+          fse.copySync(legacyWorkspace, workspace)
+          appendAppLog('workspace', `默认工作区已复制到：${workspace}`)
+        } catch (copyError) {
+          appendAppLog('workspace', `默认工作区复制失败，继续使用旧目录：${copyError.message}`)
+          try {
+            fse.removeSync(workspace)
+          } catch {
+            // 清理半成品失败不影响使用旧目录
+          }
+          return legacyWorkspace
+        }
+      }
+    }
     if (!fs.existsSync(workspace)) {
       fs.mkdirSync(workspace, { recursive: true })
     }
@@ -439,8 +465,8 @@ window.services = {
       dir,
       message,
       author: {
-        name: name || 'ZTools Note',
-        email: email || 'note@ztools.com'
+        name: name || 'ZTools Workbench',
+        email: email || 'workbench@ztools.com'
       }
     })
     appendGitSyncLog(`提交成功: dir=${dir}`)

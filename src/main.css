@@ -212,3 +212,48 @@ body {
     font-size: 13px;
     font-weight: 500;
 }
+
+/* 便签编辑器：融入卡片 / 浮层的主题背景，去掉 Vditor 默认边框及自动计算的大内边距 */
+.memo-editor .vditor {
+    border: none !important;
+    border-radius: 0 !important;
+    background-color: transparent !important;
+}
+.memo-editor .vditor-toolbar {
+    display: none !important;
+}
+.memo-editor .vditor-content {
+    background-color: transparent !important;
+}
+.memo-editor .vditor-wysiwyg pre.vditor-reset,
+.memo-editor .vditor-wysiwyg pre.vditor-reset:focus,
+.memo-editor .vditor-ir pre.vditor-reset,
+.memo-editor .vditor-ir pre.vditor-reset:focus,
+.memo-editor .vditor-sv,
+.memo-editor .vditor-preview {
+    padding: 0 !important;
+    background-color: transparent !important;
+}
+
+/* 所有可交互控件统一手型光标（Tailwind v4 preflight 默认把 button 设成了 default） */
+@layer base {
+    button:not(:disabled):not([aria-disabled="true"]),
+    [role="button"]:not([aria-disabled="true"]),
+    [role="checkbox"]:not([aria-disabled="true"]),
+    [role="radio"]:not([aria-disabled="true"]),
+    [role="switch"]:not([aria-disabled="true"]),
+    [role="menuitem"]:not([aria-disabled="true"]),
+    [role="option"]:not([aria-disabled="true"]),
+    [role="tab"]:not([aria-disabled="true"]),
+    select:not(:disabled),
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled),
+    input[type="time"]:not(:disabled),
+    input[type="date"]:not(:disabled) {
+        cursor: pointer;
+    }
+    button:disabled,
+    [aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+}

@@ -17,6 +17,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import { InlineCreator, SidebarFileTreeNode } from '@/components/layout/SidebarFileTreeNode';
+import { getNotesDir } from '@/lib/workspacePaths';
 
 export function Sidebar() {
   const {
@@ -29,6 +30,8 @@ export function Sidebar() {
     isFileTreeLoading,
     fileTreeFilter
   } = useNoteStore();
+  // 根路径统一读 notes/ 目录；workspace 为空（或宿主未就绪）时不上抛，交给下面的 guard
+  const notesDir = workspace && window.services ? getNotesDir(workspace) : '';
   const [allExpanded, setAllExpanded] = useState(false);
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
   const [isCreatingRootFolder, setIsCreatingRootFolder] = useState(false);
@@ -54,7 +57,7 @@ export function Sidebar() {
   const handleImport = () => {
     if (!workspace) return;
     try {
-      const importedCount = importMarkdownFilesToTarget(workspace);
+      const importedCount = importMarkdownFilesToTarget(notesDir);
       if (importedCount > 0) {
         refreshFileTree();
         toast.success(`成功导入 ${importedCount} 个文件`);
@@ -69,7 +72,7 @@ export function Sidebar() {
       return;
     }
     try {
-      createNewMarkdownFileAndStartRename(workspace, setActiveFile, refreshFileTree);
+      createNewMarkdownFileAndStartRename(notesDir, setActiveFile, refreshFileTree);
     } catch (err) {
       toast.error(`创建失败: ${(err as Error).message}`);
     }
@@ -85,7 +88,7 @@ export function Sidebar() {
       return;
     }
     try {
-      const movedPath = moveFileToDirectory(sourcePath, workspace, activeFile, fileContent, setActiveFile);
+      const movedPath = moveFileToDirectory(sourcePath, notesDir, activeFile, fileContent, setActiveFile);
       if (!movedPath) {
         return;
       }
@@ -133,7 +136,7 @@ export function Sidebar() {
         >
           {isCreatingRootFolder && workspace && (
             <InlineCreator
-              parentPath={workspace}
+              parentPath={notesDir}
               onComplete={() => setIsCreatingRootFolder(false)}
             />
           )}

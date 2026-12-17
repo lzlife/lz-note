@@ -11,6 +11,7 @@ import {
   saveEditorDraft,
 } from "@/lib/editorDraft";
 import { NOTE_EDITOR_BEFORE_SWITCH_EVENT } from "@/lib/noteEditorEvents";
+import { destroyVditorSafely, isVditorInitialized } from "@/lib/vditorLifecycle";
 import { SlashCommandMenu } from "./SlashCommandMenu";
 import { exportNoteFileByType, getExportMeta, type NoteFileExportType } from "@/lib/noteExportService";
 
@@ -496,9 +497,10 @@ export function MainEditor() {
           return;
         }
         isVditorReadyRef.current = true;
-        if (vditorRef.current) {
+        const currentVditor = vditorRef.current;
+        if (currentVditor && isVditorInitialized(currentVditor)) {
           const themeConfig = themeConfigRef.current;
-          vditorRef.current.setTheme(
+          currentVditor.setTheme(
             themeConfig.editorTheme,
             themeConfig.contentTheme,
             themeConfig.codeTheme,
@@ -613,7 +615,8 @@ export function MainEditor() {
       }
       clearDebouncedFlush();
       saveFileNow(boundFilePath, true, true);
-      vditorRef.current?.destroy();
+      // i18n 异步加载未完成时直接 destroy 会报 reading 'element'，交给 helper 等 init 完再销毁
+      destroyVditorSafely(vditorRef.current);
       vditorRef.current = null;
       isVditorReadyRef.current = false;
     };
@@ -680,11 +683,12 @@ export function MainEditor() {
   }, [clearDebouncedFlush, saveFileNow]);
 
   useEffect(() => {
-    if (!vditorRef.current) {
+    const currentVditor = vditorRef.current;
+    if (!currentVditor || !isVditorInitialized(currentVditor)) {
       return;
     }
     const themeConfig = getEditorThemeConfig(resolvedTheme);
-    vditorRef.current.setTheme(
+    currentVditor.setTheme(
       themeConfig.editorTheme,
       themeConfig.contentTheme,
       themeConfig.codeTheme,

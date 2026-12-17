@@ -4,7 +4,7 @@ export interface EditorDraft {
   updatedAt: number;
 }
 
-const DRAFT_KEY_PREFIX = 'lz-note:draft:';
+const DRAFT_KEY_PREFIX = 'lz-workbench:draft:';
 
 function getDraftKey(path: string): string {
   return `${DRAFT_KEY_PREFIX}${path}`;

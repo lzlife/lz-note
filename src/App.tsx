@@ -1,13 +1,22 @@
 import { Component, type ErrorInfo, type ReactNode, useEffect } from 'react';
 import { useNoteStore } from './store/useNoteStore';
+import { useTodoStore } from './store/useTodoStore';
+import { useScheduleStore } from './store/useScheduleStore';
 import { Sidebar } from './components/layout/Sidebar';
+import { PublicHeader } from './components/layout/PublicHeader';
 import { EditorTopBar } from './components/layout/EditorTopBar';
 import { MainEditor } from './components/editor/MainEditor';
 import { SettingsDialog } from './components/layout/SettingsDialog';
+import { HomePage } from './components/home/HomePage';
+import { TodoPage } from './components/todo/TodoPage';
+import { MemoPage } from '@/components/memo/MemoPage';
+import { SchedulePage } from '@/components/schedule/SchedulePage';
+import { useScheduleReminders } from '@/hooks/useScheduleReminders';
 import { Toaster } from '@/components/ui/sonner';
 import { toast } from 'sonner';
-import { readStorageValue } from '@/lib/storage';
+import { readStorageValue, writeStorageValue } from '@/lib/storage';
 import { loadGitSyncConfigFromStorage } from '@/lib/gitConfig';
+import { ensureWorkspaceLayout } from '@/lib/workspaceLayout';
 
 class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; message: string }> {
   state = {
@@ -41,6 +50,9 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: bo
 
 function App() {
   const { setWorkspace, refreshFileTree, isSidebarOpen, setPendingSyncPreviewReport, setFileTreeFilter } = useNoteStore();
+  const view = useNoteStore((s) => s.view);
+
+  useScheduleReminders();
 
   useEffect(() => {
     const init = async () => {
@@ -48,6 +60,15 @@ function App() {
         try {
           const customPath = await readStorageValue('localWorkspacePath');
           const workspace = customPath || window.services.getWorkspace();
+
+          // 确保 notes/、todos/ 布局；首次建立 notes/ 时把根下原有笔记搬进去
+          const { migrated } = ensureWorkspaceLayout(workspace);
+          if (migrated) {
+            await writeStorageValue('layoutMigrationPending', '1');
+          }
+
+          useTodoStore.getState().reset();
+          useScheduleStore.getState().reset();
           setWorkspace(workspace);
           refreshFileTree();
 
@@ -55,6 +76,39 @@ function App() {
 
           // 仅在已配置 Git 仓库时执行开机自动同步，防止本地视图与远程不一致
           if (isConfigured) {
+            const migrationPending = migrated || (await readStorageValue('layoutMigrationPending')) === '1';
+            if (migrationPending) {
+              // 迁移后首次同步：不管用户策略为何，都要完成「删除远程旧路径 + 提交推送 notes/」，
+              // 所以用 full_sync 的临时副本（不改用户存储的策略），并跳过确认框直接按迁移决策执行
+              try {
+                const { runGitSync } = await import('@/lib/gitSync');
+                const migrationResult = await runGitSync({
+                  workspace,
+                  mode: 'startup',
+                  config: { ...gitConfig, strategy: 'full_sync' },
+                  refreshFileTree,
+                  setPhase: (phase) => useNoteStore.setState({ gitStatus: phase }),
+                  decisions: {
+                    remoteMissingTrackedAction: 'keep_local',
+                    localMissingTrackedAction: 'apply_local_delete'
+                  }
+                });
+                if (migrationResult.ok) {
+                  await writeStorageValue('layoutMigrationPending', '');
+                  useNoteStore.setState({ gitStatus: 'success' });
+                } else {
+                  // 保留标记，下次打开重试
+                  toast.error(`迁移同步失败: ${migrationResult.error?.message || '未知错误'}`);
+                  useNoteStore.setState({ gitStatus: 'error' });
+                }
+              } catch (migrationErr) {
+                // 保留标记，下次打开重试
+                toast.error(`迁移同步失败: ${(migrationErr as Error).message}`);
+                useNoteStore.setState({ gitStatus: 'error' });
+              }
+              setTimeout(() => useNoteStore.setState({ gitStatus: 'idle' }), 3000);
+              return;
+            }
             if (gitConfig.strategy === 'manual_only') {
               return;
             }
@@ -151,17 +205,29 @@ function App() {
   return (
     <>
       <AppErrorBoundary>
-        <div className="h-screen w-screen overflow-hidden bg-background text-foreground flex">
-          {isSidebarOpen && (
-            <div className="w-64 shrink-0 h-full border-r border-border flex flex-col bg-background">
-              <Sidebar />
+        <div className="h-screen w-screen overflow-hidden bg-background text-foreground flex flex-col">
+          <PublicHeader />
+          {view === 'notes' ? (
+            <div className="flex flex-1 min-h-0">
+              {isSidebarOpen && (
+                <div className="w-64 shrink-0 h-full border-r border-border flex flex-col bg-background">
+                  <Sidebar />
+                </div>
+              )}
+              <div className="flex-1 flex flex-col min-w-0 h-full relative">
+                <EditorTopBar />
+                <MainEditor />
+              </div>
+            </div>
+          ) : (
+            <div className="flex-1 min-h-0 overflow-hidden">
+              {view === 'home' && <HomePage />}
+              {view === 'todo' && <TodoPage />}
+              {view === 'memo' && <MemoPage />}
+              {view === 'schedule' && <SchedulePage />}
             </div>
           )}
-          <div className="flex-1 flex flex-col min-w-0 h-full relative">
-            <EditorTopBar />
-            <MainEditor />
-          </div>
-          
+
           <SettingsDialog />
         </div>
       </AppErrorBoundary>

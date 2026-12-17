@@ -56,7 +56,7 @@ async function createExportWindow(htmlFilePath: string) {
 
 function writeTempHtml(fullHtml: string): string {
   const tempDir = window.ztools.getPath('temp')
-  const tempPath = window.services.joinPath(tempDir, `lz-note-export-${Date.now()}.html`)
+  const tempPath = window.services.joinPath(tempDir, `lz-workbench-export-${Date.now()}.html`)
   window.services.writeFile(tempPath, fullHtml)
   return tempPath
 }
