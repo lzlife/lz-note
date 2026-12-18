@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { countMemos, listMemoDates, loadMemo, saveMemo } from './memoRepository'
+import { countMemos, deleteMemo, listMemoDates, loadMemo, saveMemo } from './memoRepository'
 
 // mini window.services：按 public/preload/services.js 的同步 fs 契约用 node fs 实现
 function buildTree(dirPath: string): any[] {
@@ -35,6 +35,10 @@ function createMiniServices() {
       return filePath
     },
     readFile: (filePath: string) => fs.readFileSync(filePath, { encoding: 'utf-8' }),
+    unlink: (filePath: string) => {
+      fs.unlinkSync(filePath)
+      return true
+    },
     readDir: (dirPath: string) => buildTree(dirPath),
     joinPath: (...paths: string[]) => path.join(...paths),
     basename: (targetPath: string) => path.basename(targetPath)
@@ -108,6 +112,31 @@ describe('memoRepository 读写', () => {
     } finally {
       services.readFile = originalReadFile
       warnSpy.mockRestore()
+    }
+  })
+})
+
+describe('memoRepository deleteMemo', () => {
+  it('删除存在的便签文件并返回 true，再列为空', () => {
+    saveMemo(workspace, '2026-12-17', '内容')
+    expect(deleteMemo(workspace, '2026-12-17')).toBe(true)
+    expect(fs.existsSync(memoFileOf('2026-12-17'))).toBe(false)
+    expect(listMemoDates(workspace)).toEqual([])
+  })
+
+  it('文件不存在、日期非法、workspace 为空或没有 services 时返回 false 且不抛错', () => {
+    saveMemo(workspace, '2026-12-17', '内容')
+    expect(deleteMemo(workspace, '2026-12-18')).toBe(false)
+    expect(deleteMemo(workspace, '../2026-12-17')).toBe(false)
+    expect(deleteMemo('', '2026-12-17')).toBe(false)
+    expect(listMemoDates(workspace)).toEqual(['2026-12-17'])
+
+    const backupWindow = (globalThis as any).window
+    ;(globalThis as any).window = {}
+    try {
+      expect(deleteMemo(workspace, '2026-12-17')).toBe(false)
+    } finally {
+      ;(globalThis as any).window = backupWindow
     }
   })
 })
@@ -194,6 +223,7 @@ describe('memoRepository 安全守卫', () => {
   it('date 为空时应安全返回默认值且不写盘', () => {
     expect(loadMemo(workspace, '')).toBe('')
     expect(() => saveMemo(workspace, '', '内容')).not.toThrow()
+    expect(deleteMemo(workspace, '')).toBe(false)
     expect(fs.existsSync(memosDirOf())).toBe(false)
   })
 

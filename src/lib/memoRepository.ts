@@ -1,6 +1,7 @@
 import { getMemosDir } from './workspacePaths'
 
-const MEMO_FILE_PATTERN = /^\d{4}-\d{2}-\d{2}\.md$/
+const MEMO_FILE_PATTERN = /^\d{4}-\d{2}-\d{2}\.md$/;
+const MEMO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function getServices() {
   return typeof window === 'undefined' ? undefined : window.services
@@ -37,6 +38,25 @@ export function saveMemo(workspace: string, date: string, content: string): void
   const memosDir = getMemosDir(workspace)
   services.mkdir(memosDir)
   services.writeFile(services.joinPath(memosDir, `${date}.md`), content)
+}
+
+/** 删除某天便签文件；文件不存在、日期非法或删除失败返回 false */
+export function deleteMemo(workspace: string, date: string): boolean {
+  const services = getServices();
+  if (!workspace || !date || !services || !MEMO_DATE_PATTERN.test(date)) {
+    return false;
+  }
+  const filePath = getMemoFilePath(workspace, date);
+  try {
+    if (!services.exists(filePath)) {
+      return false;
+    }
+    services.unlink(filePath);
+    return true;
+  } catch (error) {
+    console.warn(`删除便签文件失败：${filePath}`, error);
+    return false;
+  }
 }
 
 /** 列出已存在的便签日期文件（YYYY-MM-DD，升序）；目录不存在/不可读时返回 [] */

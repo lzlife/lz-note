@@ -11,6 +11,8 @@ export interface MemoEditorProps {
   date: string;
   variant: 'page' | 'card' | 'compact';
   onSaved?: (content: string) => void;
+  /** 删除当前便签时置 true：卸载前不把编辑器内容写回，避免把已删文件重新建出来 */
+  skipPersistOnUnmount?: boolean;
 }
 
 interface EditorThemeConfig {
@@ -101,17 +103,19 @@ function resolveMemoImagePaths(container: HTMLElement | null, workspace: string)
  * 一天一个的便签编辑器（memos/YYYY-MM-DD.md）。
  * 只在用户输入后防抖落盘；切日期 / 换工作区 / 卸载时先把未保存内容 flush 掉。
  */
-export function MemoEditor({ date, variant, onSaved }: MemoEditorProps) {
+export function MemoEditor({ date, variant, onSaved, skipPersistOnUnmount = false }: MemoEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const vditorRef = useRef<Vditor | null>(null);
   const onSavedRef = useRef(onSaved);
   const flushRef = useRef<() => void>(() => {});
+  const skipPersistOnUnmountRef = useRef(skipPersistOnUnmount);
   const { resolvedTheme } = useTheme();
   const workspace = useNoteStore((state) => state.workspace);
 
   const themeConfigRef = useRef<EditorThemeConfig>(getEditorThemeConfig(resolvedTheme));
   themeConfigRef.current = getEditorThemeConfig(resolvedTheme);
   onSavedRef.current = onSaved;
+  skipPersistOnUnmountRef.current = skipPersistOnUnmount;
 
   // 实例生命周期：workspace / date / variant 变化时重建（重建前先 flush 旧内容）
   useEffect(() => {
@@ -290,9 +294,11 @@ export function MemoEditor({ date, variant, onSaved }: MemoEditorProps) {
       window.removeEventListener('blur', handleFlush);
       window.removeEventListener('pagehide', handleFlush);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      // 切日期 / 卸载前把还没落盘的改动写完（此时实例还活着，能读到最新内容）
+      // 切日期 / 卸载前把还没落盘的改动写完（此时实例还活着，能读到最新内容）；删除当前便签时不写回
       clearSaveTimer();
-      persist();
+      if (!skipPersistOnUnmountRef.current) {
+        persist();
+      }
       instanceReady = false;
       // i18n 脚本异步加载期间直接 destroy 会让 Vditor 内部 this.vditor 为 undefined 报错，
       // 交给 helper 等 init 完成后再销毁

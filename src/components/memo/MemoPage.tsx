@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FileText, Folder } from 'lucide-react';
+import { toast } from 'sonner';
 import { DayDatePicker, MonthDatePicker, WeekDatePicker } from '@/components/common/DatePickers';
 import { MemoEditor } from '@/components/memo/MemoEditor';
+import { MemoTreeItem } from '@/components/memo/MemoTreeItem';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { listMemoDates } from '@/lib/memoRepository';
+import { deleteMemo, listMemoDates } from '@/lib/memoRepository';
+import { exportNoteFileByType, getExportMeta, type NoteFileExportType } from '@/lib/noteExportService';
 import {
   enumerateDates,
   formatDateLabel,
@@ -13,7 +16,7 @@ import {
   getWeekRange
 } from '@/lib/todoRepository';
 import { useNoteStore } from '@/store/useNoteStore';
-import { cn } from '@/lib/utils';
+import { getMemosDir } from '@/lib/workspacePaths';
 
 type MemoRange = 'day' | 'week' | 'month';
 
@@ -41,6 +44,8 @@ export function MemoPage() {
   const [anchor, setAnchor] = useState(() => formatLocalDate(new Date()));
   const [files, setFiles] = useState<string[]>([]);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
+  // 删除正在编辑的便签：先标记跳过卸载写回，等编辑器收到标记后再删文件/切换文件
+  const [pendingDeleteDate, setPendingDeleteDate] = useState<string | null>(null);
 
   const today = formatLocalDate(new Date());
 
@@ -91,6 +96,58 @@ export function MemoPage() {
     setRange(next);
     setSelectedFile(null);
   };
+
+  const removeMemoFile = (date: string) => {
+    if (!workspace) {
+      return;
+    }
+    const deleted = deleteMemo(workspace, date);
+    if (!deleted) {
+      toast.error('删除便签失败');
+      return;
+    }
+    setFiles(listMemoDates(workspace));
+    setSelectedFile((prev) => (prev === date ? null : prev));
+    toast.success('便签已删除');
+  };
+
+  const handleDeleteMemo = (date: string) => {
+    if (!workspace) {
+      return;
+    }
+    if (date === activeFile) {
+      setPendingDeleteDate(date);
+      return;
+    }
+    removeMemoFile(date);
+  };
+
+  const handleExportMemo = async (date: string, type: NoteFileExportType) => {
+    if (!workspace) {
+      return;
+    }
+    const exportMeta = getExportMeta(type);
+    try {
+      const filePath = window.services.joinPath(getMemosDir(workspace), `${date}.md`);
+      const outputPath = await exportNoteFileByType(filePath, `${date}.md`, type);
+      if (outputPath) {
+        toast.success(`${exportMeta.successPrefix}${outputPath}`);
+      }
+    } catch (err) {
+      toast.error(`${exportMeta.errorPrefix}: ${(err as Error).message}`);
+    }
+  };
+
+  // 等到编辑器已收到 skipPersistOnUnmount 标记后，再真正删文件并切走（避免卸载写回重建文件）
+  useEffect(() => {
+    if (!pendingDeleteDate || !workspace) {
+      return;
+    }
+    const date = pendingDeleteDate;
+    setPendingDeleteDate(null);
+    removeMemoFile(date);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingDeleteDate, workspace]);
 
   if (!workspace) {
     return (
@@ -174,26 +231,16 @@ export function MemoPage() {
                   {visibleFiles.length === 0 ? (
                     <p className="px-1 py-2 text-sm text-muted-foreground">这段时间还没有便签</p>
                   ) : (
-                    visibleFiles.map((date) => {
-                      const isActive = activeFile === date;
-                      return (
-                        <button
-                          key={date}
-                          type="button"
-                          onClick={() => setSelectedFile(date)}
-                          title={`${date}.md`}
-                          className={cn(
-                            'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                            isActive
-                              ? 'bg-accent text-accent-foreground'
-                              : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-                          )}
-                        >
-                          <FileText className="h-4 w-4 shrink-0" />
-                          <span className="truncate tabular-nums">{date}.md</span>
-                        </button>
-                      );
-                    })
+                    visibleFiles.map((date) => (
+                      <MemoTreeItem
+                        key={date}
+                        date={date}
+                        isActive={activeFile === date}
+                        onSelect={setSelectedFile}
+                        onExport={handleExportMemo}
+                        onDelete={handleDeleteMemo}
+                      />
+                    ))
                   )}
                 </div>
               </ScrollArea>
@@ -209,6 +256,7 @@ export function MemoPage() {
                     key={`${range}:${activeFile}`}
                     date={activeFile}
                     variant="page"
+                    skipPersistOnUnmount={pendingDeleteDate === activeFile}
                     onSaved={() => {
                       if (workspace) {
                         setFiles(listMemoDates(workspace));
