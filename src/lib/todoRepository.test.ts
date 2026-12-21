@@ -17,6 +17,7 @@ import {
   removeTodo,
   saveTodosByDate,
   toggleTodo,
+  updateTodoResult,
   updateTodoText
 } from './todoRepository'
 import type { TodoItem } from './todoRepository'
@@ -215,6 +216,69 @@ describe('todoRepository 读盘与落盘', () => {
     toggleTodo(workspace, '2026-12-16', item.id, true)
     const afterDoneEdit = updateTodoText(workspace, '2026-12-16', item.id, '完成后再改')
     expect(afterDoneEdit[0].text).toBe('新文本')
+  })
+
+  it('updateTodoResult 只修改已完成待办的结果、trim 落盘，空文本清除', () => {
+    const created = addTodo(workspace, '2026-12-16', '给信用卡打电话')!
+    const id = created[0].id
+    const beforeDone = updateTodoResult(workspace, '2026-12-16', id, '未完成时不能写')
+    expect(beforeDone[0].result).toBeUndefined()
+
+    toggleTodo(workspace, '2026-12-16', id, true)
+    const saved = updateTodoResult(workspace, '2026-12-16', id, '  带身份证去网点办理  ')
+    expect(saved).toHaveLength(1)
+    expect(saved[0].result).toBe('带身份证去网点办理')
+    expect(saved[0].text).toBe('给信用卡打电话')
+    expect(saved[0].done).toBe(true)
+    expect(loadTodosByDate(workspace, '2026-12-16')[0].result).toBe('带身份证去网点办理')
+
+    const edited = updateTodoResult(workspace, '2026-12-16', id, '线上补充材料即可')
+    expect(edited[0].result).toBe('线上补充材料即可')
+
+    const cleared = updateTodoResult(workspace, '2026-12-16', id, '   ')
+    expect(cleared[0].result).toBe('')
+    expect(loadTodosByDate(workspace, '2026-12-16')[0].result).toBe('')
+  })
+
+  it('updateTodoResult 不改动其他待办、未完成项和未知 id', () => {
+    const first = addTodo(workspace, '2026-12-16', '第一条')!
+    const second = addTodo(workspace, '2026-12-16', '第二条')!
+    const firstId = first[0].id
+    const secondId = second[1].id
+    toggleTodo(workspace, '2026-12-16', firstId, true)
+    const before = loadTodosByDate(workspace, '2026-12-16')
+
+    const next = updateTodoResult(workspace, '2026-12-16', firstId, '处理完成')
+    expect(next.find((item) => item.id === secondId)).toEqual(before[1])
+    expect(next.find((item) => item.id === secondId)?.result).toBeUndefined()
+
+    const undoneEdit = updateTodoResult(workspace, '2026-12-16', secondId, '未完成不能写')
+    expect(undoneEdit.find((item) => item.id === secondId)?.result).toBeUndefined()
+
+    const missingEdit = updateTodoResult(workspace, '2026-12-16', 'missing-id', '不存在')
+    expect(missingEdit).toEqual(undoneEdit)
+
+    // 取消完成不丢已记录的结果，重新勾选后仍保留
+    toggleTodo(workspace, '2026-12-16', firstId, false)
+    expect(loadTodosByDate(workspace, '2026-12-16').find((item) => item.id === firstId)?.result).toBe('处理完成')
+    toggleTodo(workspace, '2026-12-16', firstId, true)
+    expect(loadTodosByDate(workspace, '2026-12-16').find((item) => item.id === firstId)?.result).toBe('处理完成')
+  })
+
+  it('updateTodoResult 结果未变化时不改写 updatedAt 也不落盘', () => {
+    const created = addTodo(workspace, '2026-12-16', '打电话')!
+    const id = created[0].id
+    toggleTodo(workspace, '2026-12-16', id, true)
+    const saved = updateTodoResult(workspace, '2026-12-16', id, '已经确认')
+    const services = (globalThis as any).window.services
+    const writeSpy = vi.spyOn(services, 'writeFile')
+    try {
+      const same = updateTodoResult(workspace, '2026-12-16', id, '  已经确认  ')
+      expect(same).toEqual(saved)
+      expect(writeSpy).not.toHaveBeenCalled()
+    } finally {
+      writeSpy.mockRestore()
+    }
   })
 
   it('listTodoDates 目录不存在时应安全返回空数组', () => {

@@ -7,6 +7,8 @@ export interface TodoItem {
   createdAt: string
   completedAt: string | null
   updatedAt: string
+  /** 完成后的处理结果（仅已完成项可编辑） */
+  result?: string
 }
 
 export interface DateRange {
@@ -190,6 +192,29 @@ export function updateTodoText(workspace: string, date: string, id: string, text
     }
     changed = true
     return { ...item, text: trimmed, updatedAt: now }
+  })
+  if (changed) {
+    saveTodosByDate(workspace, date, next)
+  }
+  return next
+}
+
+/** 记录/修改已完成待办的处理结果；空文本即清除，未完成项不改，返回最新列表 */
+export function updateTodoResult(workspace: string, date: string, id: string, result: string): TodoItem[] {
+  const list = loadTodosByDate(workspace, date)
+  const trimmed = (result || '').trim()
+  const now = new Date().toISOString()
+  let changed = false
+  const next = list.map((item) => {
+    if (item.id !== id || !item.done) {
+      return item
+    }
+    const current = item.result || ''
+    if (current === trimmed) {
+      return item
+    }
+    changed = true
+    return { ...item, result: trimmed, updatedAt: now }
   })
   if (changed) {
     saveTodosByDate(workspace, date, next)

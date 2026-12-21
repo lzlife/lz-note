@@ -6,6 +6,7 @@ import {
   loadTodosByDate,
   removeTodo as removeTodoInRepository,
   toggleTodo as toggleTodoInRepository,
+  updateTodoResult as updateTodoResultInRepository,
   updateTodoText as updateTodoTextInRepository
 } from '@/lib/todoRepository'
 import type { TodoItem } from '@/lib/todoRepository'
@@ -21,6 +22,7 @@ interface TodoState {
   addTodo: (date: string, text: string) => TodoItem[] | null
   toggleTodo: (date: string, id: string, done: boolean) => TodoItem[] | null
   updateTodo: (date: string, id: string, text: string) => TodoItem[] | null
+  updateTodoResult: (date: string, id: string, result: string) => TodoItem[] | null
   removeTodo: (date: string, id: string) => TodoItem[] | null
   reset: () => void
 }
@@ -99,6 +101,16 @@ export const useTodoStore = create<TodoState>((set, get) => ({
       return null
     }
     const list = updateTodoTextInRepository(workspace, date, id, text)
+    set((state) => ({ todosByDate: { ...state.todosByDate, [date]: list } }))
+    return list
+  },
+
+  updateTodoResult: (date, id, result) => {
+    const workspace = getWorkspace()
+    if (!workspace || !date) {
+      return null
+    }
+    const list = updateTodoResultInRepository(workspace, date, id, result)
     set((state) => ({ todosByDate: { ...state.todosByDate, [date]: list } }))
     return list
   },

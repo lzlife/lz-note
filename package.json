@@ -1,6 +1,6 @@
 {
   "name": "lz-workbench",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "个人工作台，支持待办、便签、日程、笔记和 Git 同步",
   "license": "MIT",
   "type": "module",
