@@ -254,7 +254,7 @@ export function SidebarFileTreeNode({
                 <span className="truncate flex-1 min-w-0">{displayName}</span>
                 <DropdownMenu>
                   <DropdownMenuTrigger
-                    className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100 hover:bg-accent cursor-pointer outline-none"
+                    className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-sm hover:bg-accent cursor-pointer outline-none"
                     title="更多操作"
                     onClick={(e) => e.stopPropagation()}
                   >

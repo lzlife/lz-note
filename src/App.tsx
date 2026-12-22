@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { readStorageValue, writeStorageValue } from '@/lib/storage';
 import { loadGitSyncConfigFromStorage } from '@/lib/gitConfig';
 import { ensureWorkspaceLayout } from '@/lib/workspaceLayout';
+import { resolvePluginEnterView } from '@/lib/pluginEnterRoute';
 
 class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; message: string }> {
   state = {
@@ -53,6 +54,19 @@ function App() {
   const view = useNoteStore((s) => s.view);
 
   useScheduleReminders();
+
+  useEffect(() => {
+    const ztools = window.ztools;
+    if (!ztools || typeof ztools.onPluginEnter !== 'function') {
+      return;
+    }
+    ztools.onPluginEnter((action: unknown) => {
+      const nextView = resolvePluginEnterView(action);
+      if (nextView) {
+        useNoteStore.getState().setView(nextView);
+      }
+    });
+  }, []);
 
   useEffect(() => {
     const init = async () => {

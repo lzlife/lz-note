@@ -4,7 +4,7 @@
   "title": "工作台",
   "description": "个人工作台，支持待办、便签、日程、笔记和 Git 同步",
   "author": "lz",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "main": "index.html",
   "preload": "preload/services.js",
   "logo": "logo.png",
@@ -15,7 +15,27 @@
     {
       "code": "lz-workbench",
       "explain": "个人工作台，支持待办、便签、日程、笔记和 Git 同步",
-      "cmds": ["workbench", "工作台", "note", "markdown", "笔记", "md", "待办", "todo", "便签", "memo", "日程", "schedule"]
+      "cmds": ["workbench", "工作台"]
+    },
+    {
+      "code": "lz-workbench-notes",
+      "explain": "笔记",
+      "cmds": ["note", "markdown", "笔记", "md"]
+    },
+    {
+      "code": "lz-workbench-todo",
+      "explain": "待办",
+      "cmds": ["todo", "待办"]
+    },
+    {
+      "code": "lz-workbench-memo",
+      "explain": "便签",
+      "cmds": ["memo", "便签"]
+    },
+    {
+      "code": "lz-workbench-schedule",
+      "explain": "日程",
+      "cmds": ["schedule", "日程"]
     }
   ]
 }
