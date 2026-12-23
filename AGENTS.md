@@ -9,7 +9,7 @@ ZTools host plugin — a local-first personal workbench app (todos, memos, sched
 ```bash
 npm run dev        # Vite dev server (port 5173, used by ZTools dev mode)
 npm run build      # tsc && vite build
-npm run test       # vitest run (single test file: src/lib/gitSync.test.ts)
+npm run test       # vitest run
 ```
 
 No lint, format, or typecheck scripts exist. Run `node node_modules/typescript/bin/tsc --noEmit --project tsconfig.json` to typecheck manually.
@@ -66,6 +66,6 @@ Four formats: Markdown (`.md`), HTML (`.html`), PDF (via Playwright), Image PNG/
 - The `@ztools-center/ztools-api-types` devDependency provides types for `window.services` and `window.ztools`. If you add new host API calls, check `src/env.d.ts` for the type declarations.
 - Vditor ordered lists: Tailwind preflight resets `list-style`. A `.vditor-reset ol { list-style-type: decimal; }` override exists in `src/main.css` — don't remove it.
 - File tree operations (create/rename/move/delete/import) go through `src/lib/noteWorkspaceService.ts`, which uses `window.services` fs APIs.
-- Tests require vitest (`npm run test`). Only `src/lib/gitSync.test.ts` exists currently.
+- Tests require vitest (`npm run test`). All test files live under `tests/`.
 - **Vditor's `options.input` callback has 800ms default delay** (`undoDelay: 800`). The slash menu uses a native `input` listener on the editor element to bypass this delay for immediate Backspace detection.
 - **`handleNativeKeydown`** is bound inside Vditor's `after` callback on `.vditor-wysiwyg` element. Any listener bound there must be cleaned up in the effect's return function. Currently: `keydown` and `input` listeners are managed.

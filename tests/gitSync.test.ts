@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCommitMessage, getChangedPaths, getEmptyReport, mapGitError } from './gitSync'
+import { buildCommitMessage, getChangedPaths, getEmptyReport, mapGitError } from '@/lib/gitSync'
 
 describe('gitSync 纯函数回归测试', () => {
   it('应正确生成包含路径的提交信息并截断过长列表', () => {

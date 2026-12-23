@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolvePluginEnterView } from './pluginEnterRoute';
+import { resolvePluginEnterView } from '@/lib/pluginEnterRoute';
 
 describe('pluginEnterRoute', () => {
   it('按 feature code 路由到对应页面', () => {

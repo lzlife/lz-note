@@ -53,7 +53,7 @@ export function MemoTreeItem({ date, isActive, onSelect, onExport, onDelete }: M
             <span className="min-w-0 flex-1 truncate tabular-nums">{date}.md</span>
             <DropdownMenu>
               <DropdownMenuTrigger
-                className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-sm outline-none hover:bg-accent"
+                className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-sm opacity-0 outline-none group-hover:opacity-100 hover:bg-accent focus-visible:opacity-100 data-popup-open:opacity-100"
                 title="更多操作"
                 onClick={(event) => event.stopPropagation()}
               >

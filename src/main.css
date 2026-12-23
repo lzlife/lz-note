@@ -4,6 +4,9 @@
 @import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
+/* 覆盖 Tailwind v4 默认包裹的 @media (hover: hover)，避免宿主内核判定不支持 hover 时所有悬停样式失效 */
+@custom-variant hover (&:hover);
+@custom-variant group-hover (&:is(:where(.group):hover *));
 
 @theme {
     --font-sans:

@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { countMemos, deleteMemo, listMemoDates, loadMemo, saveMemo } from './memoRepository'
+import { countMemos, deleteMemo, listMemoDates, loadMemo, saveMemo } from '@/lib/memoRepository'
 
 // mini window.services：按 public/preload/services.js 的同步 fs 契约用 node fs 实现
 function buildTree(dirPath: string): any[] {

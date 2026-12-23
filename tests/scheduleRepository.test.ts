@@ -17,13 +17,13 @@ import {
   removeSchedule,
   saveSchedulesByDate,
   updateSchedule
-} from './scheduleRepository'
+} from '@/lib/scheduleRepository'
 import type {
   ScheduleDraft,
   ScheduleItem,
   ScheduleRecord,
   ScheduleRepeat
-} from './scheduleRepository'
+} from '@/lib/scheduleRepository'
 
 // mini window.services：按 public/preload/services.js 的同步 fs 契约用 node fs 实现
 function buildTree(dirPath: string): any[] {

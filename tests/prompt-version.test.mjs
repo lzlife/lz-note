@@ -7,7 +7,7 @@ import {
   normalizeVersion,
   readCurrentVersion,
   updateVersionFiles
-} from './prompt-version.mjs';
+} from '../scripts/prompt-version.mjs';
 
 function writeJson(filePath, data) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });

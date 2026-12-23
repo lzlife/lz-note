@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { ensureWorkspaceLayout, getConflictFreeMigrationDest } from './workspaceLayout'
-import { getMemosDir, getNotesDir, getSchedulesDir, getTodosDir } from './workspacePaths'
+import { ensureWorkspaceLayout, getConflictFreeMigrationDest } from '@/lib/workspaceLayout'
+import { getMemosDir, getNotesDir, getSchedulesDir, getTodosDir } from '@/lib/workspacePaths'
 
 interface MiniFileNode {
   name: string
